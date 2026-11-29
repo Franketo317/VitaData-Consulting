@@ -1,30 +1,5 @@
 # VitaData Consulting
-
-Mockup visual navegable para un sistema de **citas, triaje y trazabilidad
-médica**, construido con React 19, Vite y Tailwind CSS 4.
-
-El proyecto usa datos ficticios en memoria: **no realiza llamadas a una API ni a
-MySQL**. Está pensado para validar diseño, componentes, estados, formularios y
-reglas de negocio antes de conectar el backend real.
-
-## Inicio rápido
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Abrir `http://localhost:5173`.
-
-```bash
-npm run build     # build de producción
-npm run preview   # previsualizar el build
-npm run lint      # oxlint
-```
-
-> En Windows con PowerShell puede ser necesario usar `cmd /c "npm run dev"` si
-> la política de ejecución bloquea `npm.ps1`.
+Proyecto final del curso de Diseño de Base de Datos
 
 ## Rutas
 
@@ -40,10 +15,64 @@ npm run lint      # oxlint
 | `#/infracciones` | Penalizaciones y bloqueos |
 
 ## Documentación
+Pagina navegable para la gestión de citas, triaje y
+trazabilidad médica.
 
-La arquitectura, estructura de carpetas, contrato del mock API, reglas RN y la
-guía para sustituir los datos simulados por un backend real están en
-[`docs/ESTRUCTURA.md`](docs/ESTRUCTURA.md).
+##Estructura del proyecto
+
+```text
+frontend/
+├── index.html
+├── vite.config.js
+├── package.json
+└── src/
+    ├── main.jsx                 # Punto de entrada
+    ├── App.jsx                  # Mapa de rutas → páginas
+    ├── index.css                # Tailwind v4 + tema + utilidades visuales
+    ├── components/
+    │   ├── layout/
+    │   │   └── AppShell.jsx     # Sidebar, topbar, drawer móvil, footer
+    │   ├── ui/                  # Kit de UI reutilizable
+    │   │   ├── Badge.jsx
+    │   │   ├── Button.jsx
+    │   │   ├── Card.jsx
+    │   │   ├── ConfirmDialog.jsx
+    │   │   ├── DataTable.jsx
+    │   │   ├── Feedback.jsx     # PageHeader, StatCard, Progress, Tabs, EmptyState…
+    │   │   ├── Field.jsx        # Field, Input, Select, Textarea, SearchInput
+    │   │   ├── Modal.jsx
+    │   │   └── Toast.jsx
+    │   ├── BookingModal.jsx     # Reserva de cita + RN-06/07/08/09/13
+    │   ├── NewPacienteModal.jsx # Alta de paciente + historia clínica
+    │   ├── PacienteDetalle.jsx  # Ficha 360° del paciente
+    │   ├── RegistrarAtencionModal.jsx # Cierre de consulta + CIE-10
+    │   ├── StatusPills.jsx      # Estados, prioridades, seguros, bloqueos
+    │   └── TriageForm.jsx       # Signos vitales + prioridad automática
+    ├── data/
+    │   ├── mockData.js          # Semilla de las 15 entidades SQL
+    │   └── mockApi.js           # Endpoints simulados + reglas de negocio
+    ├── lib/
+    │   ├── format.js            # Fechas, horas, edad, porcentajes, plurales
+    │   ├── triage.js            # Espejo de funcion_prioridad_triaje + CHECKs
+    │   ├── useAsync.js          # loading / error / refetch
+    │   ├── useDebounced.js
+    │   └── useHashRoute.js
+    ├── pages/
+    │   ├── Dashboard.jsx
+    │   ├── Citas.jsx
+    │   ├── Triaje.jsx
+    │   ├── Consultas.jsx
+    │   ├── Pacientes.jsx
+    │   ├── Programacion.jsx
+    │   ├── Referencias.jsx
+    │   └── Infracciones.jsx
+    └── store/
+        ├── context.js
+        ├── AppProvider.jsx      # Catálogos, toasts, revisión global, reset
+        └── useApp.js
+```
+
+---
 
 ## Estado actual
 
@@ -55,4 +84,3 @@ guía para sustituir los datos simulados por un backend real están en
 - Diseño responsive con sidebar, drawer móvil, tablas, modales y toasts.
 - Botón **Restablecer datos** para volver a la semilla de demostración.
 
-La semilla se reinicia al recargar el navegador; no hay persistencia.

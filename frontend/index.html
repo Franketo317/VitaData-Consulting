@@ -1,211 +1,72 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HealthSync | Gestión de Citas, Triaje y Trazabilidad</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="styles.css" rel="stylesheet">
-</head>
-<body>
-  <nav class="navbar navbar-dark bg-primary shadow-sm mb-4">
-    <div class="container">
-      <span class="navbar-brand fw-bold">HealthSync — Red Integrada de Salud (Grupo 05)</span>
-      <span id="estadoApi" class="badge bg-warning text-dark">Verificando API...</span>
-    </div>
-  </nav>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <div class="container">
-    <div id="alertaGlobal" class="alert d-none shadow-sm" role="alert"></div>
+    <title>HealthSync | Citas, triaje y trazabilidad clínica en una sola red</title>
+    <meta
+      name="description"
+      content="HealthSync es la red integrada de salud del Grupo 05: reserva citas, prioriza la atención con triaje Manchester/ESI y consulta tu historia clínica unificada por NUHC."
+    />
+    <meta
+      name="keywords"
+      content="healthtech, citas médicas, triaje, historia clínica, NUHC, salud digital, portal clínico, Perú"
+    />
+    <meta name="author" content="HealthSync — Grupo 05" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0c5f4d" />
 
-    <ul class="nav nav-pills mb-4 bg-white p-2 rounded shadow-sm" role="tablist">
-      <li class="nav-item"><button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-citas">1. Oferta y Reserva de Citas</button></li>
-      <li class="nav-item"><button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-triaje">2. Triaje Dinámico y Consulta</button></li>
-      <li class="nav-item"><button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-pacientes">3. Padrón y NUHC</button></li>
-      <li class="nav-item"><button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#tab-historial">4. Trazabilidad Clínica</button></li>
-    </ul>
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_PE" />
+    <meta property="og:site_name" content="HealthSync" />
+    <meta
+      property="og:title"
+      content="HealthSync | Tu salud, conectada de principio a fin"
+    />
+    <meta
+      property="og:description"
+      content="Reserva citas en la red, conoce tu prioridad de atención y consulta cada consulta, diagnóstico y referencia desde un único NUHC."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta
+      name="twitter:title"
+      content="HealthSync | Tu salud, conectada de principio a fin"
+    />
+    <meta
+      name="twitter:description"
+      content="Citas, triaje dinámico y trazabilidad clínica en una sola red de salud."
+    />
 
-    <div class="tab-content">
-      <!-- MÓDULO 1 -->
-      <div class="tab-pane fade show active" id="tab-citas">
-        <div class="row g-4">
-          <div class="col-md-4">
-            <div class="card shadow-sm">
-              <div class="card-header bg-white fw-bold">Reservar Cupo (RN-06 / RN-07)</div>
-              <div class="card-body">
-                <form id="formReservar">
-                  <div class="mb-2">
-                    <label class="form-label small fw-semibold">ID Paciente</label>
-                    <input type="number" id="resPacienteID" class="form-control" required placeholder="Ej: 1">
-                  </div>
-                  <div class="mb-2">
-                    <label class="form-label small fw-semibold">ID Programación Médica</label>
-                    <input type="number" id="resProgramacionID" class="form-control" required placeholder="Ej: 10">
-                  </div>
-                  <div class="mb-3">
-                    <label class="form-label small fw-semibold">Canal de Reserva</label>
-                    <select id="resCanal" class="form-select">
-                      <option value="WEB">Portal Web</option>
-                      <option value="APP">Aplicativo Móvil</option>
-                      <option value="VENTANILLA">Ventanilla Presencial</option>
-                    </select>
-                  </div>
-                  <button type="submit" class="btn btn-primary w-100">Confirmar Reserva</button>
-                </form>
-                <hr>
-                <form id="formCancelar">
-                  <label class="form-label small fw-bold text-danger">Cancelación / Inasistencia (RN-11)</label>
-                  <div class="input-group mb-2">
-                    <input type="number" id="canCitaID" class="form-control form-control-sm" placeholder="ID Cita" required>
-                    <select id="canEstado" class="form-select form-select-sm">
-                      <option value="CANCELADA">Cancelar</option>
-                      <option value="NO_ASISTIO">Inasistencia</option>
-                    </select>
-                  </div>
-                  <button type="submit" class="btn btn-outline-danger btn-sm w-100">Aplicar Estado</button>
-                </form>
-              </div>
-            </div>
-          </div>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
 
-          <div class="col-md-8">
-            <div class="card shadow-sm">
-              <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <span class="fw-bold">Disponibilidad de Cupos en Red</span>
-                <button class="btn btn-sm btn-outline-primary" onclick="cargarDisponibilidad()">Actualizar</button>
-              </div>
-              <div class="card-body table-responsive">
-                <table class="table table-sm table-hover align-middle">
-                  <thead class="table-light">
-                    <tr><th>ID Prog.</th><th>Establecimiento</th><th>Especialidad</th><th>Médico</th><th>Fecha / Hora</th><th>Estado</th></tr>
-                  </thead>
-                  <tbody id="tablaDisponibilidad"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- MÓDULO 2 -->
-      <div class="tab-pane fade" id="tab-triaje">
-        <div class="row g-4">
-          <div class="col-md-6">
-            <div class="card shadow-sm">
-              <div class="card-header bg-white d-flex justify-content-between">
-                <span class="fw-bold">Cola Repriorizada (Manchester / ESI)</span>
-                <button class="btn btn-sm btn-outline-primary" onclick="cargarColaTriaje()">Refrescar</button>
-              </div>
-              <div class="card-body table-responsive">
-                <table class="table table-sm align-middle">
-                  <thead class="table-light">
-                    <tr><th>Prioridad</th><th>Cita</th><th>Paciente</th><th>Especialidad</th><th>Hora</th></tr>
-                  </thead>
-                  <tbody id="tablaColaTriaje"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-md-6">
-            <div class="card shadow-sm">
-              <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <span class="fw-bold">Triaje y Atención Médica</span>
-                <span id="previewPrioridad" class="badge badge-P4">Estimado: P4</span>
-              </div>
-              <div class="card-body">
-                <form id="formAtencion">
-                  <div class="row g-2 mb-2">
-                    <div class="col-4"><label class="form-label small">ID Cita</label><input type="number" id="atCitaID" class="form-control form-control-sm" required></div>
-                    <div class="col-4"><label class="form-label small">PA Sistólica</label><input type="number" id="atPas" class="form-control form-control-sm vital-input" value="120" required></div>
-                    <div class="col-4"><label class="form-label small">PA Diastólica</label><input type="number" id="atPad" class="form-control form-control-sm" value="80" required></div>
-                  </div>
-                  <div class="row g-2 mb-2">
-                    <div class="col-3"><label class="form-label small">FC (lpm)</label><input type="number" id="atFc" class="form-control form-control-sm vital-input" value="78" required></div>
-                    <div class="col-3"><label class="form-label small">Temp (°C)</label><input type="number" step="0.1" id="atTemp" class="form-control form-control-sm vital-input" value="36.8" required></div>
-                    <div class="col-3"><label class="form-label small">SpO2 (%)</label><input type="number" id="atSpo2" class="form-control form-control-sm vital-input" value="98" required></div>
-                    <div class="col-3"><label class="form-label small">Glucosa</label><input type="number" id="atGlucosa" class="form-control form-control-sm vital-input" value="95" required></div>
-                  </div>
-                  <input type="hidden" id="atFr" value="16">
-                  <div class="mb-2"><input type="text" id="atMotivo" class="form-control form-control-sm" placeholder="Motivo de consulta" required></div>
-                  <div class="row g-2 mb-2">
-                    <div class="col-4"><input type="text" id="atCie" class="form-control form-control-sm" placeholder="CIE-10 (Ej: I10)" required></div>
-                    <div class="col-8"><input type="text" id="atDiag" class="form-control form-control-sm" placeholder="Diagnóstico clínico" required></div>
-                  </div>
-                  <div class="mb-2"><input type="text" id="atReceta" class="form-control form-control-sm" placeholder="Plan de tratamiento y receta" required></div>
-                  <div class="form-check mb-2">
-                    <input class="form-check-input" type="checkbox" id="atRefCheck">
-                    <label class="form-check-label small" for="atRefCheck">Generar Solicitud de Referencia</label>
-                  </div>
-                  <div class="row g-2 mb-3">
-                    <div class="col-4"><input type="number" id="atEstabDest" class="form-control form-control-sm" placeholder="ID Destino"></div>
-                    <div class="col-8"><input type="text" id="atMotivoRef" class="form-control form-control-sm" placeholder="Motivo de referencia"></div>
-                  </div>
-                  <button type="submit" class="btn btn-success btn-sm w-100">Registrar Atención Integral</button>
-                </form>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- MÓDULO 3 -->
-      <div class="tab-pane fade" id="tab-pacientes">
-        <div class="card shadow-sm col-md-7 mx-auto">
-          <div class="card-header bg-white fw-bold">Registro de Paciente y Generación de NUHC (RN-01 / RN-02)</div>
-          <div class="card-body">
-            <form id="formPaciente" class="row g-3">
-              <div class="col-md-4">
-                <label class="form-label small fw-semibold">Tipo Doc.</label>
-                <select id="pacTipoDoc" class="form-select"><option value="DNI">DNI (8 dígitos)</option><option value="CE">CE (9-12 dígitos)</option></select>
-              </div>
-              <div class="col-md-8">
-                <label class="form-label small fw-semibold">Número de Documento</label>
-                <input type="text" id="pacNumDoc" class="form-control" maxlength="12" required>
-              </div>
-              <div class="col-md-6"><label class="form-label small fw-semibold">Nombres</label><input type="text" id="pacNombres" class="form-control" required></div>
-              <div class="col-md-6"><label class="form-label small fw-semibold">Apellidos</label><input type="text" id="pacApellidos" class="form-control" required></div>
-              <div class="col-md-4"><label class="form-label small fw-semibold">Fecha Nacimiento</label><input type="date" id="pacFechaNac" class="form-control" required></div>
-              <div class="col-md-4">
-                <label class="form-label small fw-semibold">Sexo</label>
-                <select id="pacSexo" class="form-select"><option value="M">Masculino</option><option value="F">Femenino</option></select>
-              </div>
-              <div class="col-md-4">
-                <label class="form-label small fw-semibold">Seguro</label>
-                <select id="pacSeguro" class="form-select"><option value="SIS">SIS</option><option value="ESSALUD">EsSalud</option><option value="PARTICULAR">Particular</option></select>
-              </div>
-              <div class="col-md-4"><label class="form-label small fw-semibold">Teléfono</label><input type="text" id="pacTel" class="form-control"></div>
-              <div class="col-md-8"><label class="form-label small fw-semibold">Dirección</label><input type="text" id="pacDir" class="form-control"></div>
-              <div class="col-12"><button type="submit" class="btn btn-primary w-100">Registrar Paciente</button></div>
-            </form>
-          </div>
-        </div>
-      </div>
-
-      <!-- MÓDULO 4 -->
-      <div class="tab-pane fade" id="tab-historial">
-        <div class="card shadow-sm">
-          <div class="card-header bg-white fw-bold">Trazabilidad Clínica por NUHC</div>
-          <div class="card-body">
-            <div class="input-group mb-3" style="max-width: 450px;">
-              <input type="text" id="buscarNuhc" class="form-control" placeholder="Ej: HC-2026-000001">
-              <button class="btn btn-primary" onclick="buscarHistorial()">Consultar</button>
-            </div>
-            <div class="table-responsive">
-              <table class="table table-bordered table-sm">
-                <thead class="table-light">
-                  <tr><th>Fecha</th><th>Establecimiento</th><th>Especialidad</th><th>Prioridad</th><th>Diagnóstico CIE</th><th>Tratamiento / Referencia</th></tr>
-                </thead>
-                <tbody id="tablaHistorial"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="app.js"></script>
-</body>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "MedicalOrganization",
+        "name": "HealthSync",
+        "description": "Red integrada de salud para reserva de citas, triaje dinámico y trazabilidad clínica por NUHC.",
+        "url": "https://healthsync.pe",
+        "telephone": "+51 1 555 0125",
+        "email": "hola@healthsync.pe",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Av. Salud 1250",
+          "addressLocality": "Lima",
+          "addressCountry": "PE"
+        },
+        "openingHours": "Mo-Sa 07:00-20:00"
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>

@@ -1,0 +1,9 @@
+# Variables de entorno y contraseñas
+.env
+**/.env
+.env.local
+
+# Dependencias y logs
+node_modules/
+**/node_modules/
+npm-debug.log*

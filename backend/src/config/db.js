@@ -1,16 +1,15 @@
-const mysql = require('mysql2/promise');
+const { Pool, types } = require('pg');
 require('dotenv').config();
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT) || 3306,
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'sistema_gestion_salud',
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  dateStrings: true // Devuelve fechas como YYYY-MM-DD limpias sin desfase horario
+// Devuelve fechas (DATE, OID 1082) como 'YYYY-MM-DD' limpias sin desfase horario, igual que dateStrings en MySQL
+types.setTypeParser(1082, (val) => val);
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 10, // Equivalente a connectionLimit: 10
+  ssl: {
+    rejectUnauthorized: false, // Obligatorio para Neon
+  },
 });
 
 module.exports = pool;

@@ -1,10 +1,22 @@
 import { useState, useEffect } from 'react';
 import {
   Activity, Calendar, UserPlus, FileText, AlertCircle,
-  CheckCircle2, RefreshCw, ShieldAlert, Clock, Search
+  CheckCircle2, RefreshCw, ShieldAlert, Clock, Search, Database
 } from 'lucide-react';
+import AdminPanel from './AdminPanel.jsx';
 
-const API_URL = 'http://localhost:3000/api';
+const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+
+async function apiRequest(path, options) {
+  const response = await fetch(`${API_URL}${path}`, options);
+  const data = await response.json();
+
+  if (!response.ok || data.ok === false) {
+    throw new Error(data.error || `Error de API (${response.status})`);
+  }
+
+  return data;
+}
 
 const PRIORIDAD_STYLES = {
   P1: 'bg-red-600 text-white border-red-700',
@@ -24,11 +36,11 @@ export default function App() {
   const [historial, setHistorial] = useState([]);
 
   // Formularios
-  const [reserva, setReserva] = useState({ pacienteID: '', programacionID: '', canalReserva: 'WEB' });
+  const [reserva, setReserva] = useState({ pacienteID: '', programacionID: '', horaCita: '', canalReserva: 'Web' });
   const [cancelacion, setCancelacion] = useState({ citaID: '', nuevoEstado: 'CANCELADA' });
   const [paciente, setPaciente] = useState({
     tipoDoc: 'DNI', numDoc: '', nombres: '', apellidos: '',
-    fechaNac: '', sexo: 'M', tipoSeguro: 'SIS', telefono: '', direccion: ''
+    fechaNac: '', tipoSeguro: 'SIS', direccion: ''
   });
   const [atencion, setAtencion] = useState({
     citaID: '', presionSistolica: 120, presionDiastolica: 80, frecCardiaca: 78,
@@ -54,16 +66,17 @@ export default function App() {
 
   const cargarDatos = async () => {
     try {
-      const health = await fetch(`${API_URL}/health`).then(r => r.json());
+      const [health, disp, cola] = await Promise.all([
+        apiRequest('/health'),
+        apiRequest('/disponibilidad'),
+        apiRequest('/cola-triaje'),
+      ]);
       setApiOnline(health.ok);
-
-      const disp = await fetch(`${API_URL}/disponibilidad`).then(r => r.json());
-      if (disp.ok) setDisponibilidad(disp.data);
-
-      const cola = await fetch(`${API_URL}/cola-triaje`).then(r => r.json());
-      if (cola.ok) setColaTriaje(cola.data);
-    } catch {
+      setDisponibilidad(disp.data);
+      setColaTriaje(cola.data);
+    } catch (error) {
       setApiOnline(false);
+      notificar(`No se pudieron cargar los datos: ${error.message}`, true);
     }
   };
 
@@ -74,81 +87,89 @@ export default function App() {
   // Handlers de envío
   const handleReservar = async (e) => {
     e.preventDefault();
-    const res = await fetch(`${API_URL}/citas/reservar`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(reserva),
-    });
-    const json = await res.json();
-    if (json.ok) {
+    try {
+      const json = await apiRequest('/citas/reservar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reserva),
+      });
       notificar(`Cita reservada exitosamente (ID Cita: ${json.citaID})`);
-      setReserva({ ...reserva, programacionID: '' });
+      setReserva({ ...reserva, programacionID: '', horaCita: '' });
       cargarDatos();
-    } else {
-      notificar(`Regla de Negocio activada: ${json.error}`, true);
+    } catch (error) {
+      notificar(`No se pudo reservar la cita: ${error.message}`, true);
     }
   };
 
   const handleEstadoCita = async (e) => {
     e.preventDefault();
-    const res = await fetch(`${API_URL}/citas/estado`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cancelacion),
-    });
-    const json = await res.json();
-    notificar(json.ok ? json.message : json.error, !json.ok);
-    cargarDatos();
+    try {
+      const json = await apiRequest('/citas/estado', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cancelacion),
+      });
+      notificar(json.message);
+      cargarDatos();
+    } catch (error) {
+      notificar(`No se pudo actualizar la cita: ${error.message}`, true);
+    }
   };
 
   const handleRegistrarPaciente = async (e) => {
     e.preventDefault();
-    const res = await fetch(`${API_URL}/pacientes`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(paciente),
-    });
-    const json = await res.json();
-    if (json.ok) {
-      notificar(`Paciente registrado. NUHC generado: ${json.nuhc}`);
+    try {
+      const json = await apiRequest('/pacientes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(paciente),
+      });
+      notificar(`Paciente registrado. ID para reservar: ${json.pacienteID}. NUHC: ${json.nuhc}`);
+      setReserva(current => ({ ...current, pacienteID: String(json.pacienteID) }));
       setPaciente({
         tipoDoc: 'DNI', numDoc: '', nombres: '', apellidos: '',
-        fechaNac: '', sexo: 'M', tipoSeguro: 'SIS', telefono: '', direccion: ''
+        fechaNac: '', tipoSeguro: 'SIS', direccion: ''
       });
-    } else {
-      notificar(json.error, true);
+    } catch (error) {
+      notificar(`No se pudo registrar el paciente: ${error.message}`, true);
     }
   };
 
   const handleAtencionIntegral = async (e) => {
     e.preventDefault();
-    const res = await fetch(`${API_URL}/atencion-integral`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...atencion,
-        anamnesis: 'Evaluación ambulatoria registrada en sistema',
-        planTratamiento: atencion.receta
-      }),
-    });
-    const json = await res.json();
-    if (json.ok) {
+    try {
+      const json = await apiRequest('/atencion-integral', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...atencion,
+          anamnesis: 'Evaluación ambulatoria registrada en sistema',
+          planTratamiento: atencion.receta
+        }),
+      });
       notificar(json.message);
       cargarDatos();
-    } else {
-      notificar(json.error, true);
+    } catch (error) {
+      notificar(`No se pudo guardar la atención: ${error.message}`, true);
     }
   };
 
   const handleBuscarHistorial = async (e) => {
     e.preventDefault();
     if (!nuhcBusqueda.trim()) return;
-    const res = await fetch(`${API_URL}/historial/${encodeURIComponent(nuhcBusqueda.trim())}`);
-    const json = await res.json();
-    if (json.ok) setHistorial(json.data);
+    try {
+      const json = await apiRequest(`/historial/${encodeURIComponent(nuhcBusqueda.trim())}`);
+      setHistorial(json.data);
+    } catch (error) {
+      notificar(`No se pudo consultar el historial: ${error.message}`, true);
+    }
   };
 
   const prioActual = calcularPrioridadEstimada();
+  const programacionesDisponibles = disponibilidad.filter(item => Number(item.cuposdisponibles) > 0);
+  const programacionSeleccionada = disponibilidad.find(
+    item => String(item.programacionid) === reserva.programacionID
+  );
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800">
@@ -166,7 +187,7 @@ export default function App() {
             apiOnline ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40' : 'bg-red-500/20 text-red-200 border border-red-400/40'
           }`}>
             <span className={`w-2 h-2 rounded-full ${apiOnline ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'}`} />
-            {apiOnline ? 'MySQL 8.0 Conectado' : 'Backend Desconectado'}
+            {apiOnline ? 'PostgreSQL (Neon) Conectado' : 'Backend Desconectado'}
           </span>
         </div>
       </header>
@@ -189,6 +210,7 @@ export default function App() {
             { id: 'triaje', label: '2. Triaje Dinámico y Consulta', icon: Activity },
             { id: 'pacientes', label: '3. Padrón y NUHC', icon: UserPlus },
             { id: 'historial', label: '4. Trazabilidad Clínica', icon: FileText },
+            { id: 'admin', label: '5. Administración Neon', icon: Database },
           ].map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -219,21 +241,51 @@ export default function App() {
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">ID Programación Médica</label>
-                    <input type="number" required placeholder="Ej: 10" value={reserva.programacionID}
-                      onChange={e => setReserva({ ...reserva, programacionID: e.target.value })}
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Programación disponible</label>
+                    <select required value={reserva.programacionID}
+                      onChange={e => setReserva({ ...reserva, programacionID: e.target.value, horaCita: '' })}
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                      <option value="">Selecciona un horario con cupos</option>
+                      {programacionesDisponibles.map(item => (
+                        <option key={item.programacionid} value={item.programacionid}>
+                          ID {item.programacionid} · {item.nombreespecialidad} · {item.fechaprogramacion} · {item.horainicio}
+                        </option>
+                      ))}
+                    </select>
+                    {apiOnline && programacionesDisponibles.length === 0 && (
+                      <p className="mt-1 text-xs text-amber-700">
+                        Neon no tiene programaciones médicas con cupos. Deben registrarse horarios antes de reservar.
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Hora de la cita</label>
+                    <input
+                      type="time"
+                      required
+                      min={programacionSeleccionada?.horainicio}
+                      max={programacionSeleccionada?.horafin}
+                      step={Number(programacionSeleccionada?.duracionbloquemin || 1) * 60}
+                      value={reserva.horaCita}
+                      onChange={e => setReserva({ ...reserva, horaCita: e.target.value })}
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+                    <p className="mt-1 text-xs text-slate-500">
+                      {programacionSeleccionada
+                        ? `Turno ${programacionSeleccionada.horainicio}–${programacionSeleccionada.horafin}; bloque de ${programacionSeleccionada.duracionbloquemin} min.`
+                        : 'Selecciona primero una programación disponible.'}
+                    </p>
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">Canal de Reserva</label>
                     <select value={reserva.canalReserva} onChange={e => setReserva({ ...reserva, canalReserva: e.target.value })}
                       className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
-                      <option value="WEB">Portal Web</option>
-                      <option value="APP">Aplicativo Móvil</option>
-                      <option value="VENTANILLA">Ventanilla Presencial</option>
+                      <option value="Web">Portal Web</option>
+                      <option value="Call Center">Call Center</option>
+                      <option value="Ventanilla">Ventanilla Presencial</option>
                     </select>
                   </div>
-                  <button type="submit" className="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+                  <button type="submit" disabled={programacionesDisponibles.length === 0}
+                    className="w-full bg-blue-700 hover:bg-blue-800 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg text-sm transition">
                     Confirmar Reserva
                   </button>
                 </form>
@@ -283,18 +335,25 @@ export default function App() {
                   <tbody className="divide-y divide-slate-100">
                     {disponibilidad.map((item, idx) => (
                       <tr key={idx} className="hover:bg-slate-50">
-                        <td className="py-2.5 px-3 font-bold text-blue-700">{item.programacionID || item.id_programacion}</td>
-                        <td className="py-2.5 px-3">{item.establecimiento || '-'}</td>
-                        <td className="py-2.5 px-3 font-medium">{item.especialidad || '-'}</td>
+                        <td className="py-2.5 px-3 font-bold text-blue-700">{item.programacionid}</td>
+                        <td className="py-2.5 px-3">{item.nombreestablecimiento || '-'}</td>
+                        <td className="py-2.5 px-3 font-medium">{item.nombreespecialidad || '-'}</td>
                         <td className="py-2.5 px-3">{item.medico || '-'}</td>
-                        <td className="py-2.5 px-3 text-slate-500">{item.fecha || ''} {item.horaInicio || ''}</td>
+                        <td className="py-2.5 px-3 text-slate-500">{item.fechaprogramacion || ''} {item.horainicio || ''}</td>
                         <td className="py-2.5 px-3">
                           <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
-                            {item.estado || 'DISPONIBLE'}
+                            {item.cuposdisponibles} cupos
                           </span>
                         </td>
                       </tr>
                     ))}
+                    {disponibilidad.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="py-6 text-center text-slate-500">
+                          No hay programaciones cargadas en Neon.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -449,12 +508,19 @@ export default function App() {
                 <select value={paciente.tipoDoc} onChange={e => setPaciente({ ...paciente, tipoDoc: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm bg-white">
                   <option value="DNI">DNI (8 dígitos)</option>
-                  <option value="CE">Carnet Extranjería (9-12 dígitos)</option>
+                  <option value="CE">Carnet de extranjería (8-12 caracteres alfanuméricos)</option>
+                  <option value="Pasaporte">Pasaporte (6-15 caracteres alfanuméricos)</option>
                 </select>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">Número de Documento</label>
-                <input type="text" required maxLength={12} value={paciente.numDoc}
+                <input
+                  type="text"
+                  required
+                  minLength={paciente.tipoDoc === 'DNI' ? 8 : paciente.tipoDoc === 'CE' ? 8 : 6}
+                  maxLength={paciente.tipoDoc === 'DNI' ? 8 : paciente.tipoDoc === 'CE' ? 12 : 15}
+                  pattern={paciente.tipoDoc === 'DNI' ? '[0-9]{8}' : paciente.tipoDoc === 'CE' ? '[A-Za-z0-9]{8,12}' : '[A-Za-z0-9]{6,15}'}
+                  value={paciente.numDoc}
                   onChange={e => setPaciente({ ...paciente, numDoc: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
@@ -476,33 +542,20 @@ export default function App() {
                   onChange={e => setPaciente({ ...paciente, fechaNac: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Sexo</label>
-                  <select value={paciente.sexo} onChange={e => setPaciente({ ...paciente, sexo: e.target.value })}
-                    className="w-full px-3 py-2 border rounded-lg text-sm bg-white">
-                    <option value="M">M</option>
-                    <option value="F">F</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Seguro</label>
-                  <select value={paciente.tipoSeguro} onChange={e => setPaciente({ ...paciente, tipoSeguro: e.target.value })}
-                    className="w-full px-3 py-2 border rounded-lg text-sm bg-white">
-                    <option value="SIS">SIS</option>
-                    <option value="ESSALUD">EsSalud</option>
-                    <option value="PARTICULAR">Particular</option>
-                  </select>
-                </div>
-              </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Teléfono</label>
-                <input type="text" value={paciente.telefono} onChange={e => setPaciente({ ...paciente, telefono: e.target.value })}
-                  className="w-full px-3 py-2 border rounded-lg text-sm" />
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Seguro</label>
+                <select value={paciente.tipoSeguro} onChange={e => setPaciente({ ...paciente, tipoSeguro: e.target.value })}
+                  className="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+                  <option value="SIS">SIS</option>
+                  <option value="EsSalud">EsSalud</option>
+                  <option value="PARTICULAR">Particular</option>
+                  <option value="Privado">Privado</option>
+                  <option value="Ninguno">Ninguno</option>
+                </select>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">Dirección</label>
-                <input type="text" value={paciente.direccion} onChange={e => setPaciente({ ...paciente, direccion: e.target.value })}
+                <input type="text" required value={paciente.direccion} onChange={e => setPaciente({ ...paciente, direccion: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm" />
               </div>
               <div className="md:col-span-2 pt-2">
@@ -559,6 +612,10 @@ export default function App() {
               </table>
             </div>
           </div>
+        )}
+
+        {tab === 'admin' && (
+          <AdminPanel request={apiRequest} onScheduleCreated={cargarDatos} />
         )}
       </main>
     </div>

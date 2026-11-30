@@ -1,1 +1,113 @@
 @import "tailwindcss";
+
+@theme {
+  --color-liquid-abyss: #012624;
+  --color-liquid-deep: #011d1c;
+  --color-liquid-kelp: #003734;
+  --color-liquid-mist: #edfffe;
+  --color-platinum: #ffffff;
+  --color-silver-mist: #bbc7c6;
+  --color-lavender-phosphor: #fde9ff;
+
+  --color-slate-50: #011d1c;
+  --color-slate-100: #012624;
+  --color-slate-200: #174743;
+  --color-slate-300: #315d59;
+  --color-slate-400: #829894;
+  --color-slate-500: #9eafac;
+  --color-slate-600: #bbc7c6;
+  --color-slate-700: #edfffe;
+  --color-slate-800: #ffffff;
+  --color-slate-900: #ffffff;
+  --color-blue-50: #011d1c;
+  --color-blue-100: #06332f;
+  --color-blue-200: #315d59;
+  --color-blue-300: #6aa9a2;
+  --color-blue-400: #91d6ce;
+  --color-blue-500: #00827c;
+  --color-blue-600: #006a64;
+  --color-blue-700: #005b55;
+  --color-blue-800: #004943;
+  --color-blue-900: #011d1c;
+  --color-cyan-300: #cbfffc;
+  --color-emerald-100: #06332f;
+  --color-emerald-200: #a8e7df;
+  --color-emerald-300: #91d6ce;
+  --color-emerald-400: #43b9ac;
+  --color-emerald-500: #00827c;
+  --color-emerald-600: #006a64;
+  --color-emerald-700: #005b55;
+  --color-emerald-800: #edfffe;
+  --color-red-200: #f0c2c2;
+  --color-red-300: #9b5555;
+  --color-red-400: #e28b8b;
+  --color-red-50: #2a1718;
+  --color-red-600: #873e3e;
+  --color-red-700: #6d3030;
+  --color-red-800: #f0c2c2;
+  --color-emerald-50: #062b27;
+  --color-amber-50: #292719;
+  --color-amber-300: #8c783b;
+  --color-amber-400: #d3b45b;
+  --color-amber-500: #b3943d;
+  --color-amber-700: #ead89e;
+  --color-amber-900: #f3e7c2;
+  --color-orange-500: #9f6133;
+  --color-orange-600: #804b27;
+
+  --font-matter: Inter, "DM Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --radius-lg: 6px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+  --radius-full: 6px;
+}
+
+:root {
+  color-scheme: dark;
+  font-family: var(--font-matter);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  background: #012624;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--color-liquid-abyss);
+  color: var(--color-silver-mist);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #91d6ce;
+  outline-offset: 3px;
+}
+
+::selection {
+  color: #011d1c;
+  background: #cbfffc;
+}

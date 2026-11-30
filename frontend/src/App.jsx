@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import AdminPanel from './AdminPanel.jsx';
 
-const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/+$/, '');
 
 async function apiRequest(path, options) {
   const response = await fetch(`${API_URL}${path}`, options);

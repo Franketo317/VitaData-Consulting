@@ -172,27 +172,41 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800">
-      {/* Navbar */}
-      <header className="bg-blue-900 text-white shadow-md">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Activity className="w-7 h-7 text-cyan-300" />
+    <div className="app-shell min-h-screen bg-slate-100 text-slate-800">
+      <header className="app-header">
+        <div className="app-header-inner">
+          <a className="brand" href="#inicio" aria-label="VitaData, inicio">
+            <span className="brand-mark"><Activity aria-hidden="true" /></span>
             <div>
-              <h1 className="text-lg font-bold tracking-tight">HealthSync — Red Integrada de Salud</h1>
-              <p className="text-xs text-blue-200">Gestión de Citas, Triaje Dinámico y Trazabilidad Clínica (Grupo 05)</p>
+              <h1>VitaData</h1>
+              <p>RED INTEGRADA DE SALUD</p>
             </div>
-          </div>
-          <span className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 ${
-            apiOnline ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40' : 'bg-red-500/20 text-red-200 border border-red-400/40'
-          }`}>
-            <span className={`w-2 h-2 rounded-full ${apiOnline ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'}`} />
-            {apiOnline ? 'PostgreSQL (Neon) Conectado' : 'Backend Desconectado'}
+          </a>
+          <span className={`connection-status ${apiOnline ? 'is-online' : 'is-offline'}`}>
+            <span className={`status-dot ${apiOnline ? 'is-online' : 'is-offline'}`} />
+            {apiOnline ? 'NEON · CONECTADO' : 'BACKEND · DESCONECTADO'}
           </span>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-6">
+      <main id="inicio" className="app-main">
+        {/* Resumen de actividad */}
+        {/*
+        <section className="overview-stats" aria-label="Resumen de actividad">
+          <div className="overview-stat">
+            <strong>{String(programacionesDisponibles.length).padStart(2, '0')}</strong>
+            <span>HORARIOS<br />DISPONIBLES</span>
+          </div>
+          <div className="overview-stat">
+            <strong>{String(colaTriaje.length).padStart(2, '0')}</strong>
+            <span>PACIENTES EN<br />TRIAJE</span>
+          </div>
+          <div className="overview-stat">
+            <strong className="stat-connection">{apiOnline ? 'ON' : '—'}</strong>
+            <span>ESTADO DE<br />LA RED</span>
+          </div>
+        </section> */}
+
         {/* Alerta Global */}
         {alerta && (
           <div className={`mb-5 p-4 rounded-xl border flex items-start gap-3 shadow-sm ${
@@ -204,7 +218,7 @@ export default function App() {
         )}
 
         {/* Navegación por Módulos */}
-        <nav className="flex flex-wrap gap-2 bg-white p-2 rounded-xl shadow-sm border border-slate-200 mb-6">
+        <nav id="modulos" aria-label="Módulos de la plataforma" className="module-nav flex flex-wrap gap-2 bg-white p-2 rounded-xl shadow-sm border border-slate-200 mb-6">
           {[
             { id: 'citas', label: '1. Oferta y Reserva de Citas', icon: Calendar },
             { id: 'triaje', label: '2. Triaje Dinámico y Consulta', icon: Activity },
@@ -215,6 +229,7 @@ export default function App() {
             <button
               key={id}
               onClick={() => setTab(id)}
+              aria-current={tab === id ? 'page' : undefined}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition ${
                 tab === id ? 'bg-blue-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
               }`}
